@@ -56,18 +56,28 @@ class AlertsScreen extends StatelessWidget {
     final allOn = alerts.count == config.allPrograms.length;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Avisos de episodios')),
+      appBar: AppBar(title: const Text('Avisos')),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
             child: Text(
-              'Recibe una notificación cuando un programa publique un episodio nuevo. '
-              'El móvil revisa los programas cada pocas horas, así que el aviso puede tardar un poco.',
+              'Recibe una notificación cuando haya noticias o un programa publique un episodio nuevo. '
+              'El móvil lo revisa cada pocas horas, así que el aviso puede tardar un poco.',
               style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           ),
+          SwitchListTile(
+            secondary: const Icon(Icons.newspaper_rounded),
+            title: const Text('Noticias'),
+            value: alerts.newsOn,
+            onChanged: (v) async {
+              final r = await context.read<AlertsStore>().setNews(v);
+              if (context.mounted && r == AlertToggleResult.permissionDenied) showAlertResult(context, r);
+            },
+          ),
+          const Divider(indent: 20, endIndent: 20),
           SwitchListTile(
             title: const Text('Todos los programas'),
             value: allOn,

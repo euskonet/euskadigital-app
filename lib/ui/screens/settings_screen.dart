@@ -55,16 +55,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           header('Avisos'),
           Builder(
             builder: (context) {
-              final n = context.watch<AlertsStore>().count;
+              final alerts = context.watch<AlertsStore>();
+              final n = alerts.count;
               return ListTile(
                 leading: const Icon(Icons.notifications_outlined),
-                title: const Text('Episodios nuevos'),
+                title: const Text('Episodios y noticias'),
                 subtitle: Text(
-                  n == 0
-                      ? 'Desactivados'
-                      : n == 1
-                      ? '1 programa'
-                      : '$n programas',
+                  [
+                    if (alerts.newsOn) 'Noticias',
+                    if (n > 0) n == 1 ? '1 programa' : '$n programas',
+                  ].join(' · ').ifEmpty('Desactivados'),
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AlertsScreen())),
@@ -138,4 +138,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
   }
+}
+
+extension on String {
+  String ifEmpty(String other) => isEmpty ? other : this;
 }

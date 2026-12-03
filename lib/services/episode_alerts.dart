@@ -97,16 +97,19 @@ class EpisodeAlerts {
     required String title,
     required String body,
     required String programId,
+    String channelId = _channelId,
+    String channelName = 'Episodios nuevos',
+    String channelDescription = 'Aviso cuando un programa publica un episodio',
   }) =>
       _plugin.show(
         id,
         title,
         body,
-        const NotificationDetails(
+        NotificationDetails(
           android: AndroidNotificationDetails(
-            _channelId,
-            'Episodios nuevos',
-            channelDescription: 'Aviso cuando un programa publica un episodio',
+            channelId,
+            channelName,
+            channelDescription: channelDescription,
             importance: Importance.defaultImportance,
             color: Color(0xFFFC0001),
           ),
@@ -116,6 +119,18 @@ class EpisodeAlerts {
       );
 
   // --------------------------------------------------------- suscripciones
+
+  static const _kNews = 'alerts.news';
+
+  /// Valor del aviso de noticias al pulsarlo: abre la pestaña Noticias.
+  static const newsPayload = '__news__';
+
+  static bool newsEnabled(SharedPreferences prefs) => prefs.getBool(_kNews) ?? false;
+
+  static Future<void> setNewsEnabled(SharedPreferences prefs, bool on) async {
+    await prefs.setBool(_kNews, on);
+    await syncSchedule(prefs);
+  }
 
   static Set<String> subscribed(SharedPreferences prefs) =>
       (prefs.getStringList(_kPrograms) ?? const []).toSet();
@@ -128,7 +143,7 @@ class EpisodeAlerts {
   /// Programa o cancela la tarea periódica según haya suscripciones.
   static Future<void> syncSchedule(SharedPreferences prefs) async {
     try {
-      if (subscribed(prefs).isEmpty) {
+      if (subscribed(prefs).isEmpty && !newsEnabled(prefs)) {
         await Workmanager().cancelByUniqueName(episodeAlertsTask);
       } else {
         await Workmanager().registerPeriodicTask(
@@ -148,10 +163,10 @@ class EpisodeAlerts {
   // ------------------------------------------------------------ revisión
 
   /// Fecha del episodio más reciente conocido de un programa.
-  static DateTime? _latestOf(Iterable<Episode> items) {
+  static DateTime? _latestOf(Iterable<Episode> items, {bool audioOnly = true}) {
     DateTime? latest;
     for (final e in items) {
-      if (!e.hasAudio || e.pubDate == null) continue;
+      if ((audioOnly && !e.hasAudio) || e.pubDate == null) continue;
       if (latest == null || e.pubDate!.isAfter(latest)) latest = e.pubDate;
     }
     return latest;
@@ -159,8 +174,9 @@ class EpisodeAlerts {
 
   /// La app ha cargado un feed en primer plano: lo que ya se ha visto no
   /// debe notificarse después.
-  static Future<void> rememberSeen(SharedPreferences prefs, String programId, List<Episode> items) async {
-    final latest = _latestOf(items);
+  static Future<void> rememberSeen(SharedPreferences prefs, String programId, List<Episode> items,
+      {bool audioOnly = true}) async {
+    final latest = _latestOf(items, audioOnly: audioOnly);
     if (latest == null) return;
     await prefs.reload();
     final stored = DateTime.tryParse(prefs.getString(_kLatest(programId)) ?? '');
@@ -202,20 +218,50 @@ class EpisodeAlerts {
         debugPrint('Aviso: no se ha podido revisar ${program.id}: $e');
       }
     }
+    if (newsEnabled(prefs)) {
+      try {
+        const newsId = 'news';
+        final res = await c.get(Uri.parse(config.news.feedUrl), headers: {
+          'User-Agent': 'EuskaDigitalApp/1.0 (+https://www.euskadigital.eus)',
+        }).timeout(const Duration(seconds: 25));
+        if (res.statusCode == 200) {
+          final feed = FeedParser.parse(res.body, feedId: newsId);
+          final found = newEpisodes(prefs, newsId, feed.items, audioOnly: false);
+          await _saveFeedCache(newsId, res.body);
+          if (found.isNotEmpty) {
+            total += found.length;
+            await _notify(
+              id: newsId.hashCode & 0x7fffffff,
+              title: found.length == 1 ? 'Nueva noticia en ${config.name}' : '${found.length} noticias nuevas en ${config.name}',
+              body: found.first.title,
+              programId: newsPayload,
+              channelId: 'news',
+              channelName: 'Noticias',
+              channelDescription: 'Aviso cuando se publica una noticia',
+            );
+          }
+        }
+      } catch (e) {
+        debugPrint('Aviso: no se han podido revisar las noticias: $e');
+      }
+    }
     return total;
   }
 
   /// Episodios posteriores al último conocido (más recientes primero) y
   /// actualiza la referencia. La primera vez solo guarda la referencia.
   @visibleForTesting
-  static List<Episode> newEpisodes(SharedPreferences prefs, String programId, List<Episode> items) {
-    final latest = _latestOf(items);
+  static List<Episode> newEpisodes(SharedPreferences prefs, String programId, List<Episode> items,
+      {bool audioOnly = true}) {
+    final latest = _latestOf(items, audioOnly: audioOnly);
     if (latest == null) return const [];
     final key = _kLatest(programId);
     final stored = DateTime.tryParse(prefs.getString(key) ?? '');
     prefs.setString(key, (stored != null && stored.isAfter(latest) ? stored : latest).toIso8601String());
     if (stored == null) return const [];
-    final fresh = items.where((e) => e.hasAudio && e.pubDate != null && e.pubDate!.isAfter(stored)).toList()
+    final fresh = items
+        .where((e) => (!audioOnly || e.hasAudio) && e.pubDate != null && e.pubDate!.isAfter(stored))
+        .toList()
       ..sort((a, b) => b.pubDate!.compareTo(a.pubDate!));
     return fresh;
   }

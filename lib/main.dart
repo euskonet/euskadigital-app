@@ -40,6 +40,7 @@ Future<void> main() async {
     // Lo que ya se ha visto en la app no se notifica después.
     onFeedLoaded: (id, feed) {
       if (config.programById(id) != null) EpisodeAlerts.rememberSeen(prefs, id, feed.items);
+      if (id == FeedRepository.newsId) EpisodeAlerts.rememberSeen(prefs, id, feed.items, audioOnly: false);
     },
   )..init();
 

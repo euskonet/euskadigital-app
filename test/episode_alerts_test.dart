@@ -51,4 +51,16 @@ void main() {
     EpisodeAlerts.newEpisodes(prefs, 'p', [ep('a', d1)]);
     expect(EpisodeAlerts.newEpisodes(prefs, 'p', [ep('a', d1), ep('b', d2)]), isEmpty);
   });
+
+  test('noticias: avisa también de entradas sin audio', () async {
+    final prefs = await SharedPreferences.getInstance();
+    EpisodeAlerts.newEpisodes(prefs, 'news', [ep('a', d1, audio: false)], audioOnly: false);
+    final fresh = EpisodeAlerts.newEpisodes(
+      prefs,
+      'news',
+      [ep('a', d1, audio: false), ep('b', d2, audio: false)],
+      audioOnly: false,
+    );
+    expect(fresh.map((e) => e.title), ['b']);
+  });
 }

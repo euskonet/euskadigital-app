@@ -45,6 +45,12 @@ class _AppShellState extends State<AppShell> {
     final id = EpisodeAlerts.pendingProgram.value;
     if (id == null || !mounted) return;
     EpisodeAlerts.pendingProgram.value = null;
+    // Aviso de noticias: pestaña Noticias.
+    if (id == EpisodeAlerts.newsPayload) {
+      setState(() => _index = 2);
+      _navigators[2].currentState?.popUntil((r) => r.isFirst);
+      return;
+    }
     // Aviso de directo en Twitch: abrir el directo desde Inicio.
     if (id == TwitchAlerts.payload) {
       final twitch = context.read<AppConfig>().twitch;

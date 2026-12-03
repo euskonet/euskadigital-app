@@ -15,6 +15,15 @@ class AlertsStore extends ChangeNotifier {
   bool isOn(String programId) => _ids.contains(programId);
   int get count => _ids.length;
 
+  bool get newsOn => EpisodeAlerts.newsEnabled(_prefs);
+
+  Future<AlertToggleResult> setNews(bool on) async {
+    if (on && !await EpisodeAlerts.requestPermission()) return AlertToggleResult.permissionDenied;
+    await EpisodeAlerts.setNewsEnabled(_prefs, on);
+    notifyListeners();
+    return on ? AlertToggleResult.enabled : AlertToggleResult.disabled;
+  }
+
   Future<AlertToggleResult> toggle(String programId) async {
     final next = {..._ids};
     if (next.contains(programId)) {
