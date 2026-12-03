@@ -10,6 +10,7 @@ import 'package:workmanager/workmanager.dart';
 import '../config/app_config.dart';
 import '../models/episode.dart';
 import 'feed_parser.dart';
+import 'twitch_alerts.dart';
 
 /// Identificador de la tarea periódica. En iOS debe coincidir con
 /// `BGTaskSchedulerPermittedIdentifiers` de `Info.plist`.
@@ -19,7 +20,8 @@ const episodeAlertsTask = 'eus.euskadigital.app.newEpisodes';
 /// lo respeta aproximadamente; iOS decide según el uso que se haga de la app.
 const _checkEvery = Duration(hours: 3);
 
-/// Punto de entrada de la tarea en segundo plano (isolate aparte).
+/// Punto de entrada de las tareas en segundo plano (isolate aparte): avisos
+/// de episodios nuevos y de directos en Twitch.
 @pragma('vm:entry-point')
 void episodeAlertsDispatcher() {
   Workmanager().executeTask((task, inputData) async {
@@ -28,9 +30,13 @@ void episodeAlertsDispatcher() {
       final config = await AppConfig.load();
       final prefs = await SharedPreferences.getInstance();
       await EpisodeAlerts.initNotifications();
-      await EpisodeAlerts.checkNow(config: config, prefs: prefs);
+      if (task == twitchAlertsTask) {
+        await TwitchAlerts.checkNow(config: config, prefs: prefs);
+      } else {
+        await EpisodeAlerts.checkNow(config: config, prefs: prefs);
+      }
     } catch (e) {
-      debugPrint('Error revisando episodios nuevos: $e');
+      debugPrint('Error en la tarea en segundo plano $task: $e');
     }
     return true;
   });
@@ -46,6 +52,7 @@ class EpisodeAlerts {
   static String _kLatest(String programId) => 'alerts.latest.$programId';
 
   static final _plugin = FlutterLocalNotificationsPlugin();
+  static FlutterLocalNotificationsPlugin get plugin => _plugin;
 
   /// Programa a abrir al pulsar una notificación (lo escucha la UI).
   static final pendingProgram = ValueNotifier<String?>(null);

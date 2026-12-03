@@ -15,6 +15,7 @@ import 'services/library_store.dart';
 import 'services/player_service.dart';
 import 'services/schedule_service.dart';
 import 'services/settings_store.dart';
+import 'services/twitch_alerts.dart';
 import 'services/twitch_live_service.dart';
 import 'ui/app_shell.dart';
 import 'ui/theme.dart';
@@ -46,6 +47,7 @@ Future<void> main() async {
   await Workmanager().initialize(episodeAlertsDispatcher);
   await EpisodeAlerts.initNotifications();
   await EpisodeAlerts.syncSchedule(prefs);
+  await TwitchAlerts.syncSchedule(prefs);
   EpisodeAlerts.pendingProgram.value ??= await EpisodeAlerts.launchProgram();
 
   runApp(MultiProvider(
@@ -57,7 +59,12 @@ Future<void> main() async {
       ChangeNotifierProvider(create: (_) => AlertsStore(prefs)),
       ChangeNotifierProvider(create: (_) => ScheduleService(config, prefs)),
       if (config.twitch != null)
-        ChangeNotifierProvider<TwitchLiveService?>(create: (_) => TwitchLiveService(config.twitch!.channel))
+        ChangeNotifierProvider<TwitchLiveService?>(
+          create: (_) => TwitchLiveService(
+            config.twitch!.channel,
+            onLiveChanged: (live) => TwitchAlerts.rememberState(prefs, live),
+          ),
+        )
       else
         Provider<TwitchLiveService?>.value(value: null),
       ChangeNotifierProvider(create: (_) => DownloadManager(library, settings)),

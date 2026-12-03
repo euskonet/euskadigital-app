@@ -10,7 +10,7 @@ import 'package:http/http.dart' as http;
 /// «desconectado»; si emite, devuelve la imagen. Se comprueba al abrir la
 /// app, al volver a ella y cada pocos minutos mientras está en primer plano.
 class TwitchLiveService extends ChangeNotifier with WidgetsBindingObserver {
-  TwitchLiveService(this.channel, {http.Client? client, bool autoStart = true})
+  TwitchLiveService(this.channel, {http.Client? client, bool autoStart = true, this.onLiveChanged})
       : _client = client ?? http.Client() {
     if (autoStart) {
       WidgetsBinding.instance.addObserver(this);
@@ -23,6 +23,10 @@ class TwitchLiveService extends ChangeNotifier with WidgetsBindingObserver {
 
   final String channel;
   final http.Client _client;
+
+  /// Se llama cuando cambia el estado (para que el aviso en segundo plano no
+  /// repita un directo que ya se ha visto con la app abierta).
+  final void Function(bool live)? onLiveChanged;
   Timer? _timer;
   bool _live = false;
   DateTime _checkedAt = DateTime.fromMillisecondsSinceEpoch(0);
@@ -39,17 +43,22 @@ class TwitchLiveService extends ChangeNotifier with WidgetsBindingObserver {
   @visibleForTesting
   bool debugDisablePreview = false;
 
-  String get _probeUrl => 'https://static-cdn.jtvnw.net/previews-ttv/live_user_$channel-80x45.jpg';
+  /// ¿Está emitiendo el canal? Lanza una excepción si no hay conexión.
+  static Future<bool> probe(String channel, http.Client client) async {
+    final req = http.Request('GET', Uri.parse('https://static-cdn.jtvnw.net/previews-ttv/live_user_$channel-80x45.jpg'))
+      ..followRedirects = false;
+    final res = await client.send(req).timeout(const Duration(seconds: 15));
+    await res.stream.drain<void>();
+    return res.statusCode == 200 && (res.headers['content-type'] ?? '').startsWith('image/');
+  }
 
   Future<void> check() async {
     try {
-      final req = http.Request('GET', Uri.parse(_probeUrl))..followRedirects = false;
-      final res = await _client.send(req).timeout(const Duration(seconds: 15));
-      await res.stream.drain<void>();
-      final live = res.statusCode == 200 && (res.headers['content-type'] ?? '').startsWith('image/');
+      final live = await probe(channel, _client);
       _checkedAt = DateTime.now();
       if (live != _live) {
         _live = live;
+        onLiveChanged?.call(live);
         notifyListeners();
       } else if (live) {
         notifyListeners(); // refrescar la vista previa

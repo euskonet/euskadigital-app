@@ -84,6 +84,7 @@
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>eus.euskadigital.app.newEpisodes</string>
+		<string>eus.euskadigital.app.twitchLive</string>
 	</array>
 </dict>
 </plist>

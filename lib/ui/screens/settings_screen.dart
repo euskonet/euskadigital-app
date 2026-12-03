@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../config/app_config.dart';
+
 import '../../services/alerts_store.dart';
 import '../../services/download_manager.dart';
 import '../../services/library_store.dart';
@@ -25,9 +27,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final theme = Theme.of(context);
 
     Widget header(String t) => Padding(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
-          child: Text(t, style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.primary)),
-        );
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
+      child: Text(t, style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.primary)),
+    );
 
     return Scaffold(
       appBar: AppBar(title: const Text('Ajustes')),
@@ -38,7 +40,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: SegmentedButton<ThemeMode>(
               segments: const [
-                ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.brightness_auto_rounded), label: Text('Sistema')),
+                ButtonSegment(
+                  value: ThemeMode.system,
+                  icon: Icon(Icons.brightness_auto_rounded),
+                  label: Text('Sistema'),
+                ),
                 ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode_rounded), label: Text('Claro')),
                 ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode_rounded), label: Text('Oscuro')),
               ],
@@ -47,16 +53,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           header('Avisos'),
-          Builder(builder: (context) {
-            final n = context.watch<AlertsStore>().count;
-            return ListTile(
-              leading: const Icon(Icons.notifications_outlined),
-              title: const Text('Episodios nuevos'),
-              subtitle: Text(n == 0 ? 'Desactivados' : n == 1 ? '1 programa' : '$n programas'),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AlertsScreen())),
-            );
-          }),
+          Builder(
+            builder: (context) {
+              final n = context.watch<AlertsStore>().count;
+              return ListTile(
+                leading: const Icon(Icons.notifications_outlined),
+                title: const Text('Episodios nuevos'),
+                subtitle: Text(
+                  n == 0
+                      ? 'Desactivados'
+                      : n == 1
+                      ? '1 programa'
+                      : '$n programas',
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AlertsScreen())),
+              );
+            },
+          ),
+          if (context.read<AppConfig>().twitch != null)
+            SwitchListTile(
+              secondary: const Icon(Icons.live_tv_rounded),
+              title: const Text('Directos en Twitch'),
+              subtitle: Text(
+                Theme.of(context).platform == TargetPlatform.iOS
+                    ? 'Aviso cuando empecemos un directo. En iPhone el aviso puede retrasarse.'
+                    : 'Aviso cuando empecemos un directo (se comprueba cada 15 minutos).',
+              ),
+              value: settings.twitchAlerts,
+              onChanged: (v) async {
+                final ok = await settings.setTwitchAlerts(v);
+                if (!ok && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Para recibir avisos, permite las notificaciones de EuskaDigital en los ajustes del móvil.',
+                      ),
+                    ),
+                  );
+                }
+              },
+            ),
           header('Descargas'),
           SwitchListTile(
             title: const Text('Descargar solo con wifi'),

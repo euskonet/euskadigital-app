@@ -4,12 +4,14 @@ import 'package:provider/provider.dart';
 
 import '../config/app_config.dart';
 import '../services/episode_alerts.dart';
+import '../services/twitch_alerts.dart';
 import 'screens/home_screen.dart';
 import 'screens/library_screen.dart';
 import 'screens/more_screen.dart';
 import 'screens/news_screen.dart';
 import 'screens/podcast_screen.dart';
 import 'screens/programs_screen.dart';
+import 'screens/twitch_screen.dart';
 import 'widgets/mini_player.dart';
 
 /// Estructura principal: cinco pestañas, cada una con su propia pila de
@@ -43,6 +45,17 @@ class _AppShellState extends State<AppShell> {
     final id = EpisodeAlerts.pendingProgram.value;
     if (id == null || !mounted) return;
     EpisodeAlerts.pendingProgram.value = null;
+    // Aviso de directo en Twitch: abrir el directo desde Inicio.
+    if (id == TwitchAlerts.payload) {
+      final twitch = context.read<AppConfig>().twitch;
+      if (twitch == null) return;
+      setState(() => _index = 0);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final ctx = _navigators[0].currentContext;
+        if (ctx != null) TwitchScreen.open(ctx, twitch);
+      });
+      return;
+    }
     final program = context.read<AppConfig>().programById(id);
     if (program == null) return;
     setState(() => _index = 1);
@@ -63,9 +76,9 @@ class _AppShellState extends State<AppShell> {
   }
 
   Widget _tab(int i, Widget root) => Navigator(
-        key: _navigators[i],
-        onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => root),
-      );
+    key: _navigators[i],
+    onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => root),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -102,10 +115,26 @@ class _AppShellState extends State<AppShell> {
               selectedIndex: _index,
               onDestinationSelected: _select,
               destinations: const [
-                NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Inicio'),
-                NavigationDestination(icon: Icon(Icons.podcasts_outlined), selectedIcon: Icon(Icons.podcasts_rounded), label: 'Programas'),
-                NavigationDestination(icon: Icon(Icons.newspaper_outlined), selectedIcon: Icon(Icons.newspaper_rounded), label: 'Noticias'),
-                NavigationDestination(icon: Icon(Icons.video_library_outlined), selectedIcon: Icon(Icons.video_library_rounded), label: 'Biblioteca'),
+                NavigationDestination(
+                  icon: Icon(Icons.home_outlined),
+                  selectedIcon: Icon(Icons.home_rounded),
+                  label: 'Inicio',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.podcasts_outlined),
+                  selectedIcon: Icon(Icons.podcasts_rounded),
+                  label: 'Programas',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.newspaper_outlined),
+                  selectedIcon: Icon(Icons.newspaper_rounded),
+                  label: 'Noticias',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.video_library_outlined),
+                  selectedIcon: Icon(Icons.video_library_rounded),
+                  label: 'Biblioteca',
+                ),
                 NavigationDestination(icon: Icon(Icons.more_horiz_rounded), label: 'Más'),
               ],
             ),
