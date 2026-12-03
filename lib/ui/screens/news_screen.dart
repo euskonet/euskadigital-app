@@ -36,11 +36,11 @@ class NewsScreen extends StatelessWidget {
               )
             else
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                padding: const EdgeInsets.only(top: 4, bottom: 24),
                 sliver: SliverList.separated(
                   itemCount: state.items.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 12),
-                  itemBuilder: (_, i) => NewsCard(item: state.items[i]),
+                  separatorBuilder: (_, _) => const Divider(height: 1, indent: 20, endIndent: 20),
+                  itemBuilder: (_, i) => NewsRow(item: state.items[i]),
                 ),
               ),
           ],

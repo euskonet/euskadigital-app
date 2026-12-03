@@ -28,10 +28,7 @@ import 'package:webview_flutter_platform_interface/webview_flutter_platform_inte
 
 import 'fake_webview.dart';
 import 'package:euskadigital/ui/theme.dart';
-import 'package:euskadigital/ui/screens/news_screen.dart';
-import 'package:euskadigital/ui/widgets/brand_header.dart';
 import 'package:euskadigital/ui/widgets/net_image.dart';
-import 'package:euskadigital/ui/widgets/news_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -404,25 +401,6 @@ void main() {
     await shot(tester, '15_episodio_video');
   });
 
-  // Previsualización: listado de noticias con imagen a la izquierda.
-  testWidgets('noticias (imagen a la izquierda)', skip: !_real, (tester) async {
-    await pumpApp(tester, ThemeMode.light);
-    await tester.tap(find.text('Noticias').last);
-    await settle(tester);
-    Navigator.of(tester.element(find.byType(NewsScreen))).push(MaterialPageRoute(
-      builder: (_) => Scaffold(
-        body: CustomScrollView(slivers: [
-          const BrandSliverAppBar('Noticias'),
-          SliverList.separated(
-            itemCount: feeds.news.items.length,
-            separatorBuilder: (_, _) => const Divider(height: 1, indent: 20, endIndent: 20),
-            itemBuilder: (_, i) => NewsRow(item: feeds.news.items[i]),
-          ),
-        ]),
-      ),
-    ));
-    await shot(tester, '16_noticias_izquierda');
-  });
 }
 
 /// Espera a que carguen las imágenes locales y terminen las animaciones.

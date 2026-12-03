@@ -104,7 +104,8 @@ class NewsRow extends StatelessWidget {
                 children: [
                   Text(formatDate(item.pubDate), style: theme.textTheme.labelMedium?.copyWith(color: scheme.primary)),
                   const SizedBox(height: 4),
-                  Text(item.title, maxLines: 3, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
+                  // Titular completo, sin cortar.
+                  Text(item.title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.25)),
                   if (excerpt.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Text(excerpt,
