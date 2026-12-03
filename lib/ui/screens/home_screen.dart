@@ -25,7 +25,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final feeds = context.watch<FeedRepository>();
     final lib = context.watch<LibraryStore>();
-    final latest = feeds.latestEpisodes(limit: 12, perProgram: 1);
+    final latest = feeds.latestEpisodes(limit: 12, perProgram: 1, maxAge: const Duration(days: 60));
     final news = feeds.news.items.take(3).toList();
     final inProgress = lib.inProgress.take(10).toList();
     final videos = feeds.videos.items.take(8).toList();
@@ -51,6 +51,14 @@ class HomeScreen extends StatelessWidget {
                 child: Padding(
                   padding: EdgeInsets.all(32),
                   child: Center(child: CircularProgressIndicator()),
+                ),
+              )
+            else if (latest.isEmpty && feeds.config.allPrograms.any((p) => feeds.state(p.id).items.isNotEmpty))
+              const SliverToBoxAdapter(
+                child: MessageView(
+                  icon: Icons.podcasts_rounded,
+                  title: 'Sin episodios recientes',
+                  message: 'No hay episodios de los últimos 60 días. Los anteriores están en Programas.',
                 ),
               )
             else if (latest.isEmpty)

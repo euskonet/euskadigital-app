@@ -33,5 +33,8 @@ void main() {
     ]));
     expect(feeds.latestEpisodes(perProgram: 1).map((e) => e.id), ['d25', 's20']);
     expect(feeds.latestEpisodes().map((e) => e.id).take(3), ['d25', 'd24', 'd23']);
+    // Nada de hace más de 60 días.
+    final now = DateTime.utc(2027, 1, 20);
+    expect(feeds.latestEpisodes(perProgram: 1, maxAge: const Duration(days: 60), now: now).map((e) => e.id), ['d25']);
   });
 }

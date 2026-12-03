@@ -65,12 +65,16 @@ class FeedRepository extends ChangeNotifier {
   /// Últimos episodios con audio de todos los programas, más recientes primero.
   /// Con [perProgram], solo los N más recientes de cada programa (en Inicio,
   /// 1: así un programa que publica a diario no acapara la lista).
-  List<Episode> latestEpisodes({int limit = 30, int? perProgram}) {
+  List<Episode> latestEpisodes({int limit = 30, int? perProgram, Duration? maxAge, DateTime? now}) {
+    final since = maxAge == null ? null : (now ?? DateTime.now()).subtract(maxAge);
     final all = <Episode>[
       for (final p in config.allPrograms)
         ...() {
-          final eps = state(p.id).items.where((e) => e.hasAudio).toList()
-            ..sort((a, b) => (b.pubDate ?? DateTime(1970)).compareTo(a.pubDate ?? DateTime(1970)));
+          final eps =
+              state(p.id).items
+                  .where((e) => e.hasAudio && (since == null || (e.pubDate != null && e.pubDate!.isAfter(since))))
+                  .toList()
+                ..sort((a, b) => (b.pubDate ?? DateTime(1970)).compareTo(a.pubDate ?? DateTime(1970)));
           return perProgram == null ? eps : eps.take(perProgram);
         }(),
     ];
@@ -103,12 +107,12 @@ class FeedRepository extends ChangeNotifier {
   }
 
   Iterable<String> get _allIds => [
-        newsId,
-        if (config.youtube != null) videosId,
-        ...config.allPrograms.map((p) => p.id),
-        for (final p in config.allPrograms)
-          if (p.videoPlaylistId != null) videoFeedId(p.id),
-      ];
+    newsId,
+    if (config.youtube != null) videosId,
+    ...config.allPrograms.map((p) => p.id),
+    for (final p in config.allPrograms)
+      if (p.videoPlaylistId != null) videoFeedId(p.id),
+  ];
 
   /// Vídeo de YouTube (id) con la versión en vídeo de un episodio, si existe.
   String? videoFor(Episode e) {
@@ -129,8 +133,7 @@ class FeedRepository extends ChangeNotifier {
     unawaited(refreshAll());
   }
 
-  Future<void> refreshAll({bool force = false}) =>
-      Future.wait(_allIds.map((id) => refresh(id, force: force)));
+  Future<void> refreshAll({bool force = false}) => Future.wait(_allIds.map((id) => refresh(id, force: force)));
 
   Future<void> refresh(String feedId, {bool force = false}) async {
     final current = state(feedId);
@@ -144,10 +147,15 @@ class FeedRepository extends ChangeNotifier {
     _states[feedId] = current.copyWith(loading: true);
     notifyListeners();
     try {
-      final res = await _client.get(Uri.parse(_urlFor(feedId)), headers: {
-        'User-Agent': 'EuskaDigitalApp/1.0 (+https://www.euskadigital.eus)',
-        'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*',
-      }).timeout(const Duration(seconds: 25));
+      final res = await _client
+          .get(
+            Uri.parse(_urlFor(feedId)),
+            headers: {
+              'User-Agent': 'EuskaDigitalApp/1.0 (+https://www.euskadigital.eus)',
+              'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*',
+            },
+          )
+          .timeout(const Duration(seconds: 25));
       if (res.statusCode != 200) throw HttpException('HTTP ${res.statusCode}');
       final body = _decode(res);
       final parsed = await compute(_parseIsolate, [body, feedId]);
@@ -167,8 +175,7 @@ class FeedRepository extends ChangeNotifier {
     notifyListeners();
   }
 
-  static ParsedFeed _parseIsolate(List<String> args) =>
-      FeedParser.parse(args[0], feedId: args[1]);
+  static ParsedFeed _parseIsolate(List<String> args) => FeedParser.parse(args[0], feedId: args[1]);
 
   /// Respeta la codificación declarada; si no hay, intenta UTF-8.
   static String _decode(http.Response res) {
