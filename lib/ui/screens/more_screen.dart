@@ -100,10 +100,7 @@ class MoreScreen extends StatelessWidget {
                       context: context,
                       applicationName: config.name,
                       applicationVersion: 'Versión ${info.version}',
-                      applicationIcon: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Image.asset('assets/branding/logo.png', width: 56, height: 56),
-                      ),
+                      applicationIcon: Image.asset('assets/branding/logo.png', width: 56, height: 56),
                       children: [
                         const Text('Radio online, podcasts y noticias de tecnología.'),
                         const SizedBox(height: 12),

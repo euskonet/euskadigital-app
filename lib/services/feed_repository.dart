@@ -63,9 +63,16 @@ class FeedRepository extends ChangeNotifier {
   String? programImage(String programId) => state(programId).channel?.imageUrl;
 
   /// Últimos episodios con audio de todos los programas, más recientes primero.
-  List<Episode> latestEpisodes({int limit = 30}) {
+  /// Con [perProgram], solo los N más recientes de cada programa (en Inicio,
+  /// 1: así un programa que publica a diario no acapara la lista).
+  List<Episode> latestEpisodes({int limit = 30, int? perProgram}) {
     final all = <Episode>[
-      for (final p in config.allPrograms) ...state(p.id).items.where((e) => e.hasAudio),
+      for (final p in config.allPrograms)
+        ...() {
+          final eps = state(p.id).items.where((e) => e.hasAudio).toList()
+            ..sort((a, b) => (b.pubDate ?? DateTime(1970)).compareTo(a.pubDate ?? DateTime(1970)));
+          return perProgram == null ? eps : eps.take(perProgram);
+        }(),
     ];
     all.sort((a, b) => (b.pubDate ?? DateTime(1970)).compareTo(a.pubDate ?? DateTime(1970)));
     return all.take(limit).toList();

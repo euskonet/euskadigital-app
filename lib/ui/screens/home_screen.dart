@@ -25,7 +25,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final feeds = context.watch<FeedRepository>();
     final lib = context.watch<LibraryStore>();
-    final latest = feeds.latestEpisodes(limit: 12);
+    final latest = feeds.latestEpisodes(limit: 12, perProgram: 1);
     final news = feeds.news.items.take(3).toList();
     final inProgress = lib.inProgress.take(10).toList();
     final videos = feeds.videos.items.take(8).toList();

@@ -95,6 +95,9 @@ flutter_launcher_icons:
   android: true
   ios: true
   image_path: assets/branding/icon.png
+  # iOS redondea siempre el icono: con el logo con márgenes, el cuadrado rojo
+  # conserva sus esquinas rectas.
+  image_path_ios: assets/branding/icon_ios.png
   remove_alpha_ios: true
   min_sdk_android: 24
   adaptive_icon_background: "#FC0001"

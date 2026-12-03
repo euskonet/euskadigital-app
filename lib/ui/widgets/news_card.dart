@@ -77,3 +77,47 @@ class NewsCard extends StatelessWidget {
     );
   }
 }
+
+/// Fila de noticia para el listado: imagen a la izquierda (entera, en un
+/// hueco cuadrado) y a la derecha fecha, titular y extracto.
+class NewsRow extends StatelessWidget {
+  const NewsRow({super.key, required this.item});
+  final Episode item;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final excerpt = FeedParser.stripHtml(item.description ?? '').replaceAll('\n', ' ');
+    return InkWell(
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ArticleScreen(item: item))),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Artwork(url: item.imageUrl, fallbackIcon: Icons.newspaper_rounded, size: 112, radius: 14),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(formatDate(item.pubDate), style: theme.textTheme.labelMedium?.copyWith(color: scheme.primary)),
+                  const SizedBox(height: 4),
+                  Text(item.title, maxLines: 3, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
+                  if (excerpt.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(excerpt,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
