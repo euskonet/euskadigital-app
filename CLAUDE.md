@@ -7,6 +7,8 @@ App oficial de EuskaDigital (radio en directo, podcasts y noticias) para Android
 - Los cambios entran por PR contra `main`, desde una rama nueva por tarea. No se hace push directo a `main`.
 - Excepción: si **todos** los ficheros que cambia un push son `.md`, puede ir directamente a `main`. El CI no se lanza en ese caso. Si hay un solo fichero de otro tipo, el cambio entero va por PR y pipeline.
 - Se fusiona solo con el CI en verde.
+- Antes de empezar y antes de cada push: `git fetch` y `git pull --rebase`.
+- No se hace push forzado sobre una rama compartida sin que lo pida quien da las instrucciones.
 - Ramas, commits y títulos de PR siguen la convención `feat`, `fix`, `docs`, `chore`, `refactor`, `test` o `ci`:
   - Rama: `tipo/descripcion-breve`, p. ej. `fix/icono-notificacion`.
   - Commit y título de PR: `tipo: descripción`, en castellano y breve, p. ej. `fix: corregir el icono de la notificación`.
