@@ -5,6 +5,7 @@ App oficial de EuskaDigital (radio en directo, podcasts y noticias) para Android
 ## Cómo se trabaja
 
 - Los cambios entran por PR contra `main`, desde una rama nueva por tarea. No se hace push directo a `main`.
+- Excepción: si **todos** los ficheros que cambia un push son `.md`, puede ir directamente a `main`. El CI no se lanza en ese caso. Si hay un solo fichero de otro tipo, el cambio entero va por PR y pipeline.
 - Se fusiona solo con el CI en verde.
 - Ramas, commits y títulos de PR siguen la convención `feat`, `fix`, `docs`, `chore`, `refactor`, `test` o `ci`:
   - Rama: `tipo/descripcion-breve`, p. ej. `fix/icono-notificacion`.
