@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:just_audio_background/just_audio_background.dart';
+import 'package:audio_service/audio_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 
 import 'config/app_config.dart';
 import 'services/alerts_store.dart';
+import 'services/audio_handler.dart';
+import 'services/car_library.dart';
 import 'services/download_manager.dart';
 import 'services/episode_alerts.dart';
 import 'services/feed_repository.dart';
@@ -23,12 +25,6 @@ import 'ui/theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await JustAudioBackground.init(
-    androidNotificationChannelId: 'eus.euskadigital.app.audio',
-    androidNotificationChannelName: 'Reproducción',
-    androidNotificationOngoing: true,
-    androidNotificationIcon: 'drawable/ic_stat_notification',
-  );
   await initializeDateFormatting('es');
 
   final config = await AppConfig.load();
@@ -43,6 +39,19 @@ Future<void> main() async {
       if (id == FeedRepository.newsId) EpisodeAlerts.rememberSeen(prefs, id, feed.items, audioOnly: false);
     },
   )..init();
+
+  // Reproductor, con sus controles en la notificación, la pantalla de
+  // bloqueo y Android Auto.
+  final player = PlayerService(config, library, settings);
+  await AudioService.init(
+    builder: () => EuskaAudioHandler(player, CarLibrary(config, feeds)),
+    config: const AudioServiceConfig(
+      androidNotificationChannelId: 'eus.euskadigital.app.audio',
+      androidNotificationChannelName: 'Reproducción',
+      androidNotificationOngoing: true,
+      androidNotificationIcon: 'drawable/ic_stat_notification',
+    ),
+  );
 
   // Avisos de episodios nuevos (tarea en segundo plano + notificaciones).
   await Workmanager().initialize(episodeAlertsDispatcher);
@@ -69,7 +78,7 @@ Future<void> main() async {
       else
         Provider<TwitchLiveService?>.value(value: null),
       ChangeNotifierProvider(create: (_) => DownloadManager(library, settings)),
-      ChangeNotifierProvider(create: (_) => PlayerService(config, library, settings), lazy: false),
+      ChangeNotifierProvider.value(value: player),
     ],
     child: const EuskaDigitalApp(),
   ));

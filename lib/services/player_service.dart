@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/widgets.dart';
 import 'package:just_audio/just_audio.dart';
-import 'package:just_audio_background/just_audio_background.dart';
 
 import '../config/app_config.dart';
 import '../models/episode.dart';
@@ -193,18 +192,10 @@ class PlayerService extends ChangeNotifier with WidgetsBindingObserver {
     _error = null;
     notifyListeners();
 
-    final tag = MediaItem(
-      id: e.id,
-      title: e.title,
-      album: title,
-      artist: 'EuskaDigital',
-      artUri: image == null ? null : Uri.tryParse(image),
-      duration: e.duration,
-    );
     final local = _library.downloadPath(e.id);
     final source = local != null && File(local).existsSync()
-        ? AudioSource.file(local, tag: tag)
-        : AudioSource.uri(Uri.parse(e.audioUrl!), tag: tag);
+        ? AudioSource.file(local)
+        : AudioSource.uri(Uri.parse(e.audioUrl!));
 
     final resume = _library.isPlayed(e.id) ? Duration.zero : _library.progressOf(e.id);
     _library.addToHistory(e);
@@ -239,10 +230,7 @@ class PlayerService extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
     for (final stream in live.streamsFor(_settings.liveQuality)) {
       try {
-        await _player.setAudioSource(AudioSource.uri(
-          Uri.parse(stream.url),
-          tag: MediaItem(id: liveId, title: live.title, album: live.subtitle, artist: 'EuskaDigital'),
-        ));
+        await _player.setAudioSource(AudioSource.uri(Uri.parse(stream.url)));
         await _player.setSpeed(1);
         unawaited(_player.play());
         return;
